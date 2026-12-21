@@ -109,10 +109,22 @@ local function hookTooltip(tooltip)
     end
 end
 
-hookTooltip(GameTooltip)
-hookTooltip(ItemRefTooltip)
-hookTooltip(ShoppingTooltip1)
-hookTooltip(ShoppingTooltip2)
+local TOOLTIP_FRAMES = {
+    "GameTooltip",
+    "ItemRefTooltip",
+    "ShoppingTooltip1",
+    "ShoppingTooltip2",
+    "ItemRefShoppingTooltip1",
+    "ItemRefShoppingTooltip2",
+}
+
+local function hookAllTooltips()
+    for _, tooltipName in ipairs(TOOLTIP_FRAMES) do
+        hookTooltip(_G[tooltipName])
+    end
+end
+
+hookAllTooltips()
 
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("ADDON_LOADED")
@@ -121,8 +133,5 @@ frame:SetScript("OnEvent", function(_, event, addonName)
         return
     end
 
-    hookTooltip(GameTooltip)
-    hookTooltip(ItemRefTooltip)
-    hookTooltip(ShoppingTooltip1)
-    hookTooltip(ShoppingTooltip2)
+    hookAllTooltips()
 end)
