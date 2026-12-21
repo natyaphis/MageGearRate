@@ -12,3 +12,4 @@
 - Read the correct arcane and fire spell-damage stat keys.
 - Show the score on both item tooltips and all standard item comparison tooltips, including chat-link comparisons.
 - Remove an unsupported tooltip script hook that caused addon initialization errors in Forever.
+- Request uncached item data and retry scoring so item tooltips can show their score once stats load.

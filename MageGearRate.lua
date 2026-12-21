@@ -62,15 +62,68 @@ local function formatNumber(value)
     return ("%.1f"):format(value):gsub("%.0$", "")
 end
 
-local function updateTooltip(tooltip, tooltipData)
-    if not tooltip or not tooltip.GetItem then
+local pendingLoads = setmetatable({}, { __mode = "k" })
+local RETRY_DELAYS = { 0.1, 0.3, 0.8 }
+
+local function getItemLink(tooltip, tooltipData)
+    local link = tooltipData and tooltipData.hyperlink
+    local itemID = tooltipData and tonumber(tooltipData.id)
+
+    if type(link) ~= "string" and tooltip and tooltip.GetItem then
+        local ok, _, tooltipLink = pcall(tooltip.GetItem, tooltip)
+        if ok and type(tooltipLink) == "string" then
+            link = tooltipLink
+        end
+    end
+
+    if not itemID and type(link) == "string" then
+        itemID = tonumber(link:match("item:(%d+)"))
+    end
+    if type(link) ~= "string" and itemID then
+        link = "item:" .. itemID
+    end
+
+    return link, itemID
+end
+
+local updateTooltip
+
+local function requestStatsAndRetry(tooltip, itemID, attempt)
+    if not itemID or not C_Item or not C_Item.RequestLoadItemDataByID then
         return
     end
 
-    local _, itemLink = tooltip:GetItem()
-    if not itemLink and tooltipData and tooltipData.id then
-        itemLink = "item:" .. tostring(tooltipData.id)
+    pendingLoads[tooltip] = itemID
+    pcall(C_Item.RequestLoadItemDataByID, itemID)
+
+    local delay = RETRY_DELAYS[attempt]
+    if not delay or not C_Timer or not C_Timer.After then
+        return
     end
+
+    C_Timer.After(delay, function()
+        if pendingLoads[tooltip] ~= itemID then
+            return
+        end
+        if tooltip.IsShown and not tooltip:IsShown() then
+            pendingLoads[tooltip] = nil
+            return
+        end
+
+        local currentLink, currentID = getItemLink(tooltip)
+        if currentID and currentID ~= itemID then
+            return
+        end
+        updateTooltip(tooltip, { id = itemID, hyperlink = currentLink }, attempt + 1)
+    end)
+end
+
+updateTooltip = function(tooltip, tooltipData, attempt)
+    if not tooltip then
+        return
+    end
+
+    local itemLink, itemID = getItemLink(tooltip, tooltipData)
     local score, stamina = getItemScore(itemLink)
     local tooltipName = tooltip.GetName and tooltip:GetName()
     local rightText = tooltipName and _G[tooltipName .. "TextRight1"]
@@ -78,12 +131,17 @@ local function updateTooltip(tooltip, tooltipData)
         return
     end
 
+    if score == nil then
+        rightText:SetText("")
+        requestStatsAndRetry(tooltip, itemID, (attempt or 0) + 1)
+        return
+    end
+
+    pendingLoads[tooltip] = nil
     if score then
         rightText:SetText(formatNumber(score) .. "-" .. formatNumber(stamina))
         rightText:SetTextColor(0.35, 1, 0.35)
         rightText:Show()
-    else
-        rightText:SetText("")
     end
 end
 
