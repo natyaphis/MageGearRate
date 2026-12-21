@@ -18,7 +18,10 @@ local function getItemScore(itemLink)
         return nil
     end
 
-    local stats = C_Item.GetItemStats(itemLink)
+    local ok, stats = pcall(C_Item.GetItemStats, itemLink)
+    if not ok then
+        return nil
+    end
     if not stats then
         return nil
     end
@@ -40,14 +43,18 @@ local function formatNumber(value)
     return ("%.1f"):format(value):gsub("%.0$", "")
 end
 
-local function updateTooltip(tooltip)
+local function updateTooltip(tooltip, tooltipData)
     if not tooltip or not tooltip.GetItem then
         return
     end
 
     local _, itemLink = tooltip:GetItem()
+    if not itemLink and tooltipData and tooltipData.id then
+        itemLink = "item:" .. tostring(tooltipData.id)
+    end
     local score, stamina = getItemScore(itemLink)
-    local rightText = _G[tooltip:GetName() .. "TextRight1"]
+    local tooltipName = tooltip.GetName and tooltip:GetName()
+    local rightText = tooltipName and _G[tooltipName .. "TextRight1"]
     if not rightText then
         return
     end
@@ -65,7 +72,15 @@ local function onTooltipSetItem(tooltip)
     updateTooltip(tooltip)
 end
 
--- Hook the standard item tooltip and shopping comparison tooltips.
+-- Forever uses TooltipDataProcessor for item tooltips. Keep the script hooks
+-- as a fallback for older clients and custom tooltips that still fire them.
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
+    and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item then
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
+        updateTooltip(tooltip, data)
+    end)
+end
+
 local function hookTooltip(tooltip)
     if tooltip and not tooltip.MageGearRateHooked then
         tooltip:HookScript("OnTooltipSetItem", onTooltipSetItem)
