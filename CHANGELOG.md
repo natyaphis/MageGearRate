@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+- Retry score after item data loads
+- Remove rejected tooltip script hook
+- Show scores on item comparison tooltips
+- Fix spell rating score conversions
+- Fix Forever item tooltip scoring hook
+
 ## 1.0.0
 
 - Maintenance update.
