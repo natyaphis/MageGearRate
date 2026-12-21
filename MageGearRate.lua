@@ -3,14 +3,22 @@ local ADDON_NAME = ...
 local SCORE_WEIGHTS = {
     ITEM_MOD_SPELL_POWER_SHORT = 1,
     ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = 1,
-    ITEM_MOD_HIT_RATING_SHORT = 15,
-    ITEM_MOD_CRIT_RATING_SHORT = 10,
-    ITEM_MOD_HASTE_RATING_SHORT = 10,
     ITEM_MOD_SPELL_PENETRATION_SHORT = 2.3,
     ITEM_MOD_INTELLECT_SHORT = 0.7,
     ITEM_MOD_SPIRIT_SHORT = 0.5,
-    ITEM_MOD_ARCANE_DAMAGE_SHORT = 0.65,
-    ITEM_MOD_FIRE_DAMAGE_SHORT = 0.35,
+    ITEM_MOD_ARCANE_DAMAGE_DONE_SHORT = 0.65,
+    ITEM_MOD_FIRE_DAMAGE_DONE_SHORT = 0.35,
+}
+
+-- Rating values are not percentages. Convert each item's rating to the
+-- corresponding spell-stat percentage using the client's level-aware API.
+local RATING_STATS = {
+    { key = "ITEM_MOD_HIT_RATING_SHORT",       combatRating = "CR_HIT_SPELL",  weight = 15 },
+    { key = "ITEM_MOD_HIT_SPELL_RATING_SHORT", combatRating = "CR_HIT_SPELL",  weight = 15 },
+    { key = "ITEM_MOD_CRIT_RATING_SHORT",      combatRating = "CR_CRIT_SPELL", weight = 10 },
+    { key = "ITEM_MOD_CRIT_SPELL_RATING_SHORT",combatRating = "CR_CRIT_SPELL", weight = 10 },
+    { key = "ITEM_MOD_HASTE_RATING_SHORT",     combatRating = "CR_HASTE_SPELL",weight = 10 },
+    { key = "ITEM_MOD_HASTE_SPELL_RATING_SHORT",combatRating = "CR_HASTE_SPELL",weight = 10 },
 }
 
 local function getItemScore(itemLink)
@@ -29,6 +37,19 @@ local function getItemScore(itemLink)
     local score = 0
     for stat, weight in pairs(SCORE_WEIGHTS) do
         score = score + (stats[stat] or 0) * weight
+    end
+
+    if type(GetCombatRatingBonusForCombatRatingValue) == "function" then
+        for _, ratingStat in ipairs(RATING_STATS) do
+            local rating = stats[ratingStat.key]
+            local ratingIndex = _G[ratingStat.combatRating]
+            if rating and ratingIndex then
+                local ok, percent = pcall(GetCombatRatingBonusForCombatRatingValue, ratingIndex, rating)
+                if ok and type(percent) == "number" then
+                    score = score + percent * ratingStat.weight
+                end
+            end
+        end
     end
 
     local stamina = stats.ITEM_MOD_STAMINA_SHORT or stats.ITEM_MOD_STAMINA or 0

@@ -7,16 +7,18 @@ World of Warcraft Forever addon that displays a spell-power-equivalent item scor
 | Stat | Score per point |
 | --- | ---: |
 | Spell power / spell damage | 1 |
-| Hit | 15 per 1% |
-| Critical strike | 10 per 1% |
-| Haste | 10 per 1% |
+| Spell hit | 15 per 1% |
+| Spell critical strike | 10 per 1% |
+| Spell haste | 10 per 1% |
 | Spell penetration | 2.3 |
 | Intellect | 0.7 |
 | Spirit | 0.5 |
 | Arcane damage | 0.65 |
 | Fire damage | 0.35 |
 
-Other stats do not contribute to `X`. Stamina is shown as `Y`.
+Hit, critical strike, and haste rating are converted to their spell-stat
+percentages using Forever's level-aware combat-rating API before applying the
+weights. Other stats do not contribute to `X`. Stamina is shown as `Y`.
 
 ## Install
 

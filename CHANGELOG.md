@@ -8,3 +8,5 @@
 
 - Initial MageGearRate addon.
 - Use Forever's TooltipDataProcessor for item scoring, with legacy tooltip hooks as a fallback.
+- Convert hit, critical strike, and haste rating into spell-stat percentages before applying their score weights.
+- Read the correct arcane and fire spell-damage stat keys.
