@@ -1,5 +1,3 @@
-local ADDON_NAME = ...
-
 local SCORE_WEIGHTS = {
     ITEM_MOD_SPELL_POWER_SHORT = 1,
     ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = 1,
@@ -89,49 +87,12 @@ local function updateTooltip(tooltip, tooltipData)
     end
 end
 
-local function onTooltipSetItem(tooltip)
-    updateTooltip(tooltip)
-end
-
--- Forever uses TooltipDataProcessor for item tooltips. Keep the script hooks
--- as a fallback for older clients and custom tooltips that still fire them.
+-- Forever routes item and comparison tooltips through TooltipDataProcessor.
+-- Avoid HookScript("OnTooltipSetItem"): that script hook is rejected by this
+-- client and causes the addon load to abort.
 if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall
     and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item then
     TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tooltip, data)
         updateTooltip(tooltip, data)
     end)
 end
-
-local function hookTooltip(tooltip)
-    if tooltip and not tooltip.MageGearRateHooked then
-        tooltip:HookScript("OnTooltipSetItem", onTooltipSetItem)
-        tooltip.MageGearRateHooked = true
-    end
-end
-
-local TOOLTIP_FRAMES = {
-    "GameTooltip",
-    "ItemRefTooltip",
-    "ShoppingTooltip1",
-    "ShoppingTooltip2",
-    "ItemRefShoppingTooltip1",
-    "ItemRefShoppingTooltip2",
-}
-
-local function hookAllTooltips()
-    for _, tooltipName in ipairs(TOOLTIP_FRAMES) do
-        hookTooltip(_G[tooltipName])
-    end
-end
-
-hookAllTooltips()
-
-local frame = CreateFrame("Frame")
-frame:RegisterEvent("ADDON_LOADED")
-frame:SetScript("OnEvent", function(_, event, addonName)
-    if event ~= "ADDON_LOADED" or addonName ~= ADDON_NAME then
-        return
-    end
-
-    hookAllTooltips()
-end)

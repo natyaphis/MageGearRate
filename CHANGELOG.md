@@ -11,3 +11,4 @@
 - Convert hit, critical strike, and haste rating into spell-stat percentages before applying their score weights.
 - Read the correct arcane and fire spell-damage stat keys.
 - Show the score on both item tooltips and all standard item comparison tooltips, including chat-link comparisons.
+- Remove an unsupported tooltip script hook that caused addon initialization errors in Forever.
