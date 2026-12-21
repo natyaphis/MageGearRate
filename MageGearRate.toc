@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: MageGearRate
+## Notes: Shows a spell-power-equivalent score for hovered items.
+## Author: natyaphis
+## Version: 1.0.0
+## Category-enUS: Interface
+## Category-zhCN: 界面增强
+
+MageGearRate.lua

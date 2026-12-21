@@ -1,0 +1,92 @@
+local ADDON_NAME = ...
+
+local SCORE_WEIGHTS = {
+    ITEM_MOD_SPELL_POWER_SHORT = 1,
+    ITEM_MOD_SPELL_DAMAGE_DONE_SHORT = 1,
+    ITEM_MOD_HIT_RATING_SHORT = 15,
+    ITEM_MOD_CRIT_RATING_SHORT = 10,
+    ITEM_MOD_HASTE_RATING_SHORT = 10,
+    ITEM_MOD_SPELL_PENETRATION_SHORT = 2.3,
+    ITEM_MOD_INTELLECT_SHORT = 0.7,
+    ITEM_MOD_SPIRIT_SHORT = 0.5,
+    ITEM_MOD_ARCANE_DAMAGE_SHORT = 0.65,
+    ITEM_MOD_FIRE_DAMAGE_SHORT = 0.35,
+}
+
+local function getItemScore(itemLink)
+    if not itemLink or not C_Item or not C_Item.GetItemStats then
+        return nil
+    end
+
+    local stats = C_Item.GetItemStats(itemLink)
+    if not stats then
+        return nil
+    end
+
+    local score = 0
+    for stat, weight in pairs(SCORE_WEIGHTS) do
+        score = score + (stats[stat] or 0) * weight
+    end
+
+    local stamina = stats.ITEM_MOD_STAMINA_SHORT or stats.ITEM_MOD_STAMINA or 0
+    return score, stamina
+end
+
+local function formatNumber(value)
+    local rounded = math.floor(value + 0.5)
+    if math.abs(value - rounded) < 0.0001 then
+        return tostring(rounded)
+    end
+    return ("%.1f"):format(value):gsub("%.0$", "")
+end
+
+local function updateTooltip(tooltip)
+    if not tooltip or not tooltip.GetItem then
+        return
+    end
+
+    local _, itemLink = tooltip:GetItem()
+    local score, stamina = getItemScore(itemLink)
+    local rightText = _G[tooltip:GetName() .. "TextRight1"]
+    if not rightText then
+        return
+    end
+
+    if score then
+        rightText:SetText(formatNumber(score) .. "-" .. formatNumber(stamina))
+        rightText:SetTextColor(0.35, 1, 0.35)
+        rightText:Show()
+    else
+        rightText:SetText("")
+    end
+end
+
+local function onTooltipSetItem(tooltip)
+    updateTooltip(tooltip)
+end
+
+-- Hook the standard item tooltip and shopping comparison tooltips.
+local function hookTooltip(tooltip)
+    if tooltip and not tooltip.MageGearRateHooked then
+        tooltip:HookScript("OnTooltipSetItem", onTooltipSetItem)
+        tooltip.MageGearRateHooked = true
+    end
+end
+
+hookTooltip(GameTooltip)
+hookTooltip(ItemRefTooltip)
+hookTooltip(ShoppingTooltip1)
+hookTooltip(ShoppingTooltip2)
+
+local frame = CreateFrame("Frame")
+frame:RegisterEvent("ADDON_LOADED")
+frame:SetScript("OnEvent", function(_, event, addonName)
+    if event ~= "ADDON_LOADED" or addonName ~= ADDON_NAME then
+        return
+    end
+
+    hookTooltip(GameTooltip)
+    hookTooltip(ItemRefTooltip)
+    hookTooltip(ShoppingTooltip1)
+    hookTooltip(ShoppingTooltip2)
+end)
