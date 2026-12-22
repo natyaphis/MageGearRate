@@ -9,11 +9,25 @@ local SCORE_WEIGHTS = {
 }
 
 local defaults = { showOnlyEquipment = true }
+local EQUIPMENT_SLOTS = {
+    INVTYPE_HEAD = true, INVTYPE_NECK = true, INVTYPE_SHOULDER = true,
+    INVTYPE_BODY = true, INVTYPE_CHEST = true, INVTYPE_ROBE = true,
+    INVTYPE_WAIST = true, INVTYPE_LEGS = true, INVTYPE_FEET = true,
+    INVTYPE_WRIST = true, INVTYPE_HAND = true, INVTYPE_FINGER = true,
+    INVTYPE_TRINKET = true, INVTYPE_CLOAK = true, INVTYPE_WEAPON = true,
+    INVTYPE_SHIELD = true, INVTYPE_2HWEAPON = true,
+    INVTYPE_WEAPONMAINHAND = true, INVTYPE_WEAPONOFFHAND = true,
+    INVTYPE_HOLDABLE = true, INVTYPE_RANGED = true,
+    INVTYPE_THROWN = true, INVTYPE_RANGEDRIGHT = true,
+    INVTYPE_RELIC = true, INVTYPE_TABARD = true,
+}
+
 local function isEquipmentItem(itemLink, itemID)
     local getItemInfoInstant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
     local equipLoc
-    if type(getItemInfoInstant) == "function" and itemID then
-        local ok, instantItemID, instantItemType, instantItemSubType, instantEquipLoc = pcall(getItemInfoInstant, itemID)
+    local itemInfo = itemLink or itemID
+    if type(getItemInfoInstant) == "function" and itemInfo then
+        local ok, instantItemID, instantItemType, instantItemSubType, instantEquipLoc = pcall(getItemInfoInstant, itemInfo)
         if ok and instantItemID then
             equipLoc = instantEquipLoc
         end
@@ -25,9 +39,7 @@ local function isEquipmentItem(itemLink, itemID)
         equipLoc = cachedEquipLoc
     end
     if equipLoc == nil then return nil end
-    return type(equipLoc) == "string"
-        and equipLoc:match("^INVTYPE_") ~= nil
-        and equipLoc ~= "INVTYPE_NON_EQUIP"
+    return EQUIPMENT_SLOTS[equipLoc] == true
 end
 
 -- Rating values are not percentages. Convert each item's rating to the
@@ -89,7 +101,9 @@ local RETRY_DELAYS = { 0.1, 0.3, 0.8 }
 
 local function getItemLink(tooltip, tooltipData)
     local link = tooltipData and tooltipData.hyperlink
-    local itemID = tooltipData and tonumber(tooltipData.id)
+    local itemID = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+    itemID = itemID or (tooltipData and tonumber(tooltipData.itemID))
+        or (tooltipData and tonumber(tooltipData.id))
 
     if type(link) ~= "string" and tooltip and tooltip.GetItem then
         local ok, _, tooltipLink = pcall(tooltip.GetItem, tooltip)
@@ -98,9 +112,8 @@ local function getItemLink(tooltip, tooltipData)
         end
     end
 
-    if not itemID and type(link) == "string" then
-        itemID = tonumber(link:match("item:(%d+)"))
-    end
+    local linkedItemID = type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+    itemID = linkedItemID or itemID
     if type(link) ~= "string" and itemID then
         link = "item:" .. itemID
     end
