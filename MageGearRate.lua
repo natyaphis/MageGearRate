@@ -10,7 +10,18 @@ local SCORE_WEIGHTS = {
 
 local defaults = { showOnlyEquipment = true }
 local function isEquipmentItem(itemLink, itemID)
-    local _, _, _, _, _, _, _, _, equipLoc = GetItemInfo(itemLink or itemID or "")
+    local getItemInfoInstant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
+    local equipLoc
+    if type(getItemInfoInstant) == "function" and itemID then
+        local ok, _, _, _, instantEquipLoc = pcall(getItemInfoInstant, itemID)
+        equipLoc = ok and instantEquipLoc or nil
+    end
+
+    -- Fall back to GetItemInfo for clients where the instant API is absent.
+    if equipLoc == nil then
+        local _, _, _, _, _, _, _, _, cachedEquipLoc = GetItemInfo(itemLink or itemID or "")
+        equipLoc = cachedEquipLoc
+    end
     if not equipLoc then return nil end
     return equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP"
 end
