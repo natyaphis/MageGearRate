@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Restrict tooltip scores to equippable gear and identify items from their hyperlinks.
+- Add a saved setting to show scores for all items when desired.
+
 ## 1.0.1
 
 - Retry score after item data loads
