@@ -13,8 +13,10 @@ local function isEquipmentItem(itemLink, itemID)
     local getItemInfoInstant = C_Item and C_Item.GetItemInfoInstant or GetItemInfoInstant
     local equipLoc
     if type(getItemInfoInstant) == "function" and itemID then
-        local ok, _, _, _, instantEquipLoc = pcall(getItemInfoInstant, itemID)
-        equipLoc = ok and instantEquipLoc or nil
+        local ok, instantItemID, instantItemType, instantItemSubType, instantEquipLoc = pcall(getItemInfoInstant, itemID)
+        if ok and instantItemID then
+            equipLoc = instantEquipLoc
+        end
     end
 
     -- Fall back to GetItemInfo for clients where the instant API is absent.
@@ -22,8 +24,10 @@ local function isEquipmentItem(itemLink, itemID)
         local _, _, _, _, _, _, _, _, cachedEquipLoc = GetItemInfo(itemLink or itemID or "")
         equipLoc = cachedEquipLoc
     end
-    if not equipLoc then return nil end
-    return equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP"
+    if equipLoc == nil then return nil end
+    return type(equipLoc) == "string"
+        and equipLoc:match("^INVTYPE_") ~= nil
+        and equipLoc ~= "INVTYPE_NON_EQUIP"
 end
 
 -- Rating values are not percentages. Convert each item's rating to the
