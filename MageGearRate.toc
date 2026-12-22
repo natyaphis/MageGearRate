@@ -1,4 +1,5 @@
 ## Interface: 16001
+## SavedVariables: MageGearRateDB
 ## Title: MageGearRate
 ## Notes: Shows a spell-power-equivalent score for hovered items.
 ## Author: natyaphis

@@ -8,6 +8,13 @@ local SCORE_WEIGHTS = {
     ITEM_MOD_FIRE_DAMAGE_DONE_SHORT = 0.35,
 }
 
+local defaults = { showOnlyEquipment = true }
+local function isEquipmentItem(itemLink, itemID)
+    local _, _, _, _, _, _, _, _, equipLoc = GetItemInfo(itemLink or itemID or "")
+    if not equipLoc then return nil end
+    return equipLoc ~= "" and equipLoc ~= "INVTYPE_NON_EQUIP"
+end
+
 -- Rating values are not percentages. Convert each item's rating to the
 -- corresponding spell-stat percentage using the client's level-aware API.
 local RATING_STATS = {
@@ -124,6 +131,19 @@ updateTooltip = function(tooltip, tooltipData, attempt)
     end
 
     local itemLink, itemID = getItemLink(tooltip, tooltipData)
+    if MageGearRateDB and MageGearRateDB.showOnlyEquipment then
+        local isEquipment = isEquipmentItem(itemLink, itemID)
+        if isEquipment == nil then
+            requestStatsAndRetry(tooltip, itemID, (attempt or 0) + 1)
+            return
+        elseif not isEquipment then
+        local tooltipName = tooltip.GetName and tooltip:GetName()
+        local rightText = tooltipName and _G[tooltipName .. "TextRight1"]
+        if rightText then rightText:SetText("") end
+        pendingLoads[tooltip] = nil
+        return
+        end
+    end
     local score, stamina = getItemScore(itemLink)
     local tooltipName = tooltip.GetName and tooltip:GetName()
     local rightText = tooltipName and _G[tooltipName .. "TextRight1"]
@@ -144,6 +164,32 @@ updateTooltip = function(tooltip, tooltipData, attempt)
         rightText:Show()
     end
 end
+
+local function initializeOptions()
+    MageGearRateDB = MageGearRateDB or {}
+    if MageGearRateDB.showOnlyEquipment == nil then
+        MageGearRateDB.showOnlyEquipment = defaults.showOnlyEquipment
+    end
+
+    if not InterfaceOptions_AddCategory then return end
+    local panel = CreateFrame("Frame", "MageGearRateOptionsPanel", UIParent)
+    panel.name = "MageGearRate"
+    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetText("MageGearRate")
+
+    local checkbox = CreateFrame("CheckButton", "MageGearRateEquipmentOnlyCheckbox", panel, "InterfaceOptionsCheckButtonTemplate")
+    checkbox:SetPoint("TOPLEFT", title, "BOTTOMLEFT", -2, -12)
+    _G[checkbox:GetName() .. "Text"]:SetText("只对装备显示评分")
+    checkbox.tooltipText = "启用后，非装备物品的鼠标提示中不会显示评分。"
+    checkbox:SetScript("OnShow", function(self) self:SetChecked(MageGearRateDB.showOnlyEquipment) end)
+    checkbox:SetScript("OnClick", function(self) MageGearRateDB.showOnlyEquipment = self:GetChecked() and true or false end)
+    InterfaceOptions_AddCategory(panel)
+end
+
+local loader = CreateFrame("Frame")
+loader:RegisterEvent("PLAYER_LOGIN")
+loader:SetScript("OnEvent", initializeOptions)
 
 -- Forever routes item and comparison tooltips through TooltipDataProcessor.
 -- Avoid HookScript("OnTooltipSetItem"): that script hook is rejected by this
